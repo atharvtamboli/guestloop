@@ -1,0 +1,2 @@
+# Grove
+A restaurant guest scans a table code and can browse immediately. The owner wants repeat visits and staff need fast, readable controls during service. Phase 0 demonstrates both surfaces with editable sample notes held in browser memory. The working name Grove and the garden bowl are original placeholders. The voice is brief and welcoming. Launch country is open for the later messaging phase.

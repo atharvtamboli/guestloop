@@ -1,0 +1,1 @@
+Plan: establish the Next.js component preview, design tokens, Postgres schema and role isolation. Verify builds, accessibility interactions at three widths, tenant isolation in CI, Figma parity and deployed preview.

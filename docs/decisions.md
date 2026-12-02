@@ -1,0 +1,2 @@
+# Decisions
+Impeccable, Taste and Playwright MCP are deferred by the owner. Run Playwright directly for responsive checks. Grove is a provisional identity. The browser preview is a static Next.js export. Phase 0 data migrations run separately using Drizzle and an administrator connection. Each tenant receives its own restricted Postgres role inheriting grove_reader. Never use the migration owner as a tenant connection.

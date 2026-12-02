@@ -1,0 +1,3 @@
+# Grove design system
+Warm paper #f7f7ef and forest ink #183d2b anchor both surfaces. Leaf #d9eb9f marks the guest selection. Lavender #e9e3f3 groups staff and note controls. Cards have a 24px radius. Use a 4px spacing base, generous guest photography, a serif display face and a neutral sans for controls. The 390px Figma frames establish the hierarchy. The browser uses Georgia for display and Inter with Arial fallback for text.
+Buttons press to 97% scale in 100ms. Dialogs enter over 180ms with ease-out, preserve native focus behavior and close on Escape. Respect reduced motion. Photo source: https://images.unsplash.com/photo-1512621776951-a57141f2eefd
