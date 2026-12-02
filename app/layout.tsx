@@ -1,8 +1,8 @@
 import "./globals.css";
 import type { ReactNode } from "react";
 export const metadata = {
-  title: "Grove · Table studio",
-  description: "Restaurant design system preview",
+  title: "GuestLoop · Grove restaurant demo",
+  description: "Experience QR menus, rewards and guest loyalty with GuestLoop.",
 };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
