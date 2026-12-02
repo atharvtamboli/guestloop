@@ -13,7 +13,10 @@ import {
 import { MotionConfig } from "motion/react";
 import { Button, Input, Card, Chip, Bubble, Toast } from "./ui";
 import { guestReminder } from "./reminders";
-import { money, type Dish } from "./menu";
+import { answerMenu, dishes as sampleDishes, money, type Dish } from "./menu";
+
+const staticDemo = process.env.NEXT_PUBLIC_STATIC_DEMO === "true";
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const day = 86400000;
 const storageKey = "grove-table-demo-v1";
@@ -168,6 +171,13 @@ export default function Grove() {
   const requestInFlight = useRef(false);
   const checkoutAttempt = useRef<{ key: string; id: string } | null>(null);
   useEffect(() => {
+    if (staticDemo) {
+      const timer = window.setTimeout(() => {
+        setDishes(sampleDishes);
+        setCatalogStatus("ready");
+      }, 0);
+      return () => window.clearTimeout(timer);
+    }
     const controller = new AbortController();
     fetch("/api/menu", { signal: controller.signal })
       .then((response) => {
@@ -193,6 +203,11 @@ export default function Grove() {
     setTurns([...turns, turn]);
     setMode("chat");
     try {
+      if (staticDemo) {
+        const answer = answerMenu(turn.question, previous, dishes);
+        setTurns([...turns, { ...turn, ...answer }]);
+        return;
+      }
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -269,6 +284,21 @@ export default function Grove() {
     if (checkoutAttempt.current?.key !== key)
       checkoutAttempt.current = { key, id: crypto.randomUUID() };
     try {
+      if (staticDemo) {
+        const order: Order = {
+          id: checkoutAttempt.current.id,
+          table,
+          lines: lines.map(({ name, price, quantity }) => ({ name, price, quantity })),
+          total,
+          served: false,
+        };
+        save({ ...data, orders: [...data.orders, order] });
+        checkoutAttempt.current = null;
+        setCart({});
+        go("order");
+        setToast("Demo order recorded");
+        return;
+      }
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -329,11 +359,12 @@ export default function Grove() {
           </b>
           <Chip>Table {table}</Chip>
         </header>
+        {staticDemo && <p className="demo-notice">GuestLoop · Interactive sample restaurant. Use fictional details; orders and rewards stay in this browser.</p>}
         {screen === "offer" && (
           <section className="welcome" aria-labelledby="welcome-title">
             <img
               className="welcome-photo"
-              src="/garden.jpg"
+              src={`${basePath}/garden.jpg`}
               alt="A bowl of seasonal greens from the Grove kitchen"
             />
             <div className="welcome-copy flow">
@@ -347,7 +378,7 @@ export default function Grove() {
                 Yes, please <ArrowRight size={18} />
               </Button>
               <Button kind="quiet" onClick={menu}>
-                Maybe later
+                Skip, show the menu
               </Button>
             </div>
           </section>
