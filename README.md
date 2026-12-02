@@ -26,11 +26,11 @@ Restaurants spend every day attracting diners. GuestLoop helps them build a dire
 1. **Scan** — open a restaurant's table-specific QR link.
 2. **Claim or skip** — see a free-appetizer offer, or go straight to the menu.
 3. **Discover** — ask about dishes or dietary ingredients, or browse the classic menu.
-4. **Order** — add dishes to your cart and confirm the table order.
+4. **Order** — choose dine-in, order ahead, takeout or delivery, add dishes to your cart and confirm through the payment preview.
 5. **Share feedback** — leave an optional private note and find the restaurant's public review link.
 6. **Return** — use a welcome reward on your next visit.
 
-The public demo uses a sample restaurant called Grove. Use fictional details and verification code `246810`. Demo orders, rewards and feedback are simulated in your browser. Menu answers are generated from a sample catalog.
+The public demo uses a sample restaurant called Grove. Use fictional details and verification code `246810`. Demo orders, rewards and feedback are simulated in your browser. UPI, card and cash options are simulated; no real payments or deliveries are dispatched. Menu answers are generated from a sample catalog.
 
 ## Product preview
 
@@ -50,6 +50,8 @@ The public demo uses a sample restaurant called Grove. Use fictional details and
 | Guest signup, consent, sample verification and 14-day reward | Demo available |
 | Classic menu, catalog-based conversational menu and cart | Demo available |
 | Menu, chat and order server endpoints with database-priced checkout | Implemented in server-backed app |
+| Advance ordering, takeout and delivery scheduling | Demo available |
+| UPI QR, sample card, cash and waiter request | Demo available |
 | In-app welcome and birthday reminders, feedback | Demo available |
 | Owner onboarding, menu import, printable QR codes and staff tools | Planned |
 | Live order board, reward redemption, guest export | Planned |
@@ -72,6 +74,7 @@ The first pilot will measure scan-to-signup conversion, reward redemption, repea
 | File | Purpose |
 | --- | --- |
 | [app/page.tsx](app/page.tsx) | Main guest demo UI, rewards, menu, cart and feedback |
+| [app/order-options.tsx](app/order-options.tsx) | Order types, scheduling, delivery and payment controls |
 | [app/menu.ts](app/menu.ts) | Sample menu and catalog-based responses |
 | [app/globals.css](app/globals.css) | Styling and mobile interface |
 | [app/api](app/api) | Server-side catalog, chat and checkout |

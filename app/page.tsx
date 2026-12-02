@@ -13,6 +13,7 @@ import {
 import { MotionConfig } from "motion/react";
 import { Button, Input, Card, Chip, Bubble, Toast } from "./ui";
 import { guestReminder } from "./reminders";
+import { OrderModes, OrderDetails, PaymentPicker, defaultOptions, fulfillmentLabel, cashLabel, validateOptions, type OrderOptions } from "./order-options";
 import { answerMenu, dishes as sampleDishes, money, type Dish } from "./menu";
 
 const staticDemo = process.env.NEXT_PUBLIC_STATIC_DEMO === "true";
@@ -35,6 +36,8 @@ type Order = {
   lines: { name: string; quantity: number; price: number }[];
   total: number;
   served: boolean;
+  options?: OrderOptions;
+  paymentStatus?: "simulated" | "due";
 };
 type Data = {
   guest?: Guest;
@@ -49,6 +52,7 @@ type Screen =
   | "reward"
   | "menu"
   | "cart"
+  | "payment"
   | "order"
   | "review";
 type Turn = { question: string; text: string; items: Dish[] };
@@ -75,6 +79,8 @@ export default function Grove() {
     [error, setError] = useState(""),
     [rating, setRating] = useState(0);
   const [now, setNow] = useState(0);
+  const [options, setOptions] = useState<OrderOptions>(defaultOptions);
+  const [waiterRequested, setWaiterRequested] = useState(false);
   useEffect(() => {
     const restore = window.setTimeout(() => {
       const number = new URLSearchParams(location.search).get("table");
@@ -273,28 +279,39 @@ export default function Grove() {
     .filter((order) => order.table === table)
     .at(-1);
   const reminder = guestReminder(now, data.reward, data.guest?.birthday);
+  function checkout() {
+    const problem = validateOptions(options);
+    if (problem) { setError(problem); return; }
+    go("payment");
+  }
   async function placeOrder() {
     if (!count || requestInFlight.current) return;
+    const problem = validateOptions(options);
+    if (problem) { setToast(problem); go("cart"); return; }
     requestInFlight.current = true;
     setBusy(true);
     const orderCart = Object.fromEntries(
       lines.map((line) => [line.id, line.quantity]),
     );
-    const key = JSON.stringify([table, orderCart]);
+    const key = JSON.stringify([table, orderCart, options]);
     if (checkoutAttempt.current?.key !== key)
       checkoutAttempt.current = { key, id: crypto.randomUUID() };
     try {
-      if (staticDemo) {
+      const paymentStatus = options.payment === "cash" ? "due" : "simulated";
+      if (staticDemo || options.fulfillment !== "dine-in") {
         const order: Order = {
           id: checkoutAttempt.current.id,
           table,
           lines: lines.map(({ name, price, quantity }) => ({ name, price, quantity })),
           total,
           served: false,
+          options: { ...options },
+          paymentStatus,
         };
         save({ ...data, orders: [...data.orders, order] });
         checkoutAttempt.current = null;
         setCart({});
+        setWaiterRequested(false);
         go("order");
         setToast("Demo order recorded");
         return;
@@ -310,7 +327,8 @@ export default function Grove() {
       });
       const order = await response.json();
       if (!response.ok) throw Error(order.error || "Could not place order.");
-      save({ ...data, orders: [...data.orders, order] });
+      save({ ...data, orders: [...data.orders, { ...order, options: { ...options }, paymentStatus }] });
+      setWaiterRequested(false);
       checkoutAttempt.current = null;
       setCart({});
       go("order");
@@ -359,7 +377,6 @@ export default function Grove() {
           </b>
           <Chip>Table {table}</Chip>
         </header>
-        {staticDemo && <p className="demo-notice">GuestLoop · Interactive sample restaurant. Use fictional details; orders and rewards stay in this browser.</p>}
         {screen === "offer" && (
           <section className="welcome" aria-labelledby="welcome-title">
             <img
@@ -489,6 +506,7 @@ export default function Grove() {
                 <ShoppingBag size={17} /> Order ({count})
               </Button>
             </div>
+            <OrderModes options={options} change={setOptions} />
             <nav aria-label="Menu mode">
               <button
                 aria-pressed={mode === "classic"}
@@ -622,10 +640,11 @@ export default function Grove() {
             ))}
             {count > 0 && (
               <>
+                <OrderModes options={options} change={setOptions} />
+                <OrderDetails options={options} change={setOptions} />
+                {error && <p role="alert">{error}</p>}
                 <strong>Total · {money(total)}</strong>
-                <Button disabled={busy} onClick={placeOrder}>
-                  Place order for table {table}
-                </Button>
+                <Button disabled={busy} onClick={checkout}>Continue to payment <ArrowRight size={18} /></Button>
               </>
             )}
             <Button kind="quiet" onClick={menu}>
@@ -633,16 +652,26 @@ export default function Grove() {
             </Button>
           </Card>
         )}
+        {screen === "payment" && (
+          <Card className="panel flow"><h1>Checkout</h1><Chip>{fulfillmentLabel(options.fulfillment)}</Chip>
+            <PaymentPicker options={options} change={setOptions} total={total} basePath={basePath} busy={busy} confirm={placeOrder} back={() => go("cart")} />
+          </Card>
+        )}
         {screen === "order" && currentOrder && (
           <Card className="panel flow">
             <h1>{currentOrder.served ? "Order served" : "Order received"}</h1>
-            <Chip>Table {table}</Chip>
+            <Chip>{currentOrder.options && currentOrder.options.fulfillment !== "dine-in" ? fulfillmentLabel(currentOrder.options.fulfillment) : `Table ${table}`}</Chip>
+            {currentOrder.options?.scheduledFor && <p>Scheduled for {new Date(currentOrder.options.scheduledFor).toLocaleString()}</p>}
+            {currentOrder.options?.address && <p>Delivery to {currentOrder.options.address}</p>}
+            {currentOrder.options && <p className="order-confirmation-note">{currentOrder.options.fulfillment === "advance" ? "Your advance order is scheduled in this demo." : currentOrder.options.fulfillment === "takeout" ? "Your pickup order is recorded." : currentOrder.options.fulfillment === "delivery" ? "Your delivery request is recorded." : "Your table order is recorded."}</p>}
             {currentOrder.lines.map((line) => (
               <p key={line.name}>
                 {line.quantity} × {line.name}
               </p>
             ))}
             <strong>Total · {money(currentOrder.total)}</strong>
+            {currentOrder.paymentStatus && <Chip>{currentOrder.paymentStatus === "simulated" ? "Demo payment confirmed" : cashLabel(currentOrder.options?.fulfillment ?? "dine-in")}</Chip>}
+            {currentOrder.options?.fulfillment === "dine-in" && currentOrder.paymentStatus === "due" && <Button disabled={waiterRequested} onClick={() => { setWaiterRequested(true); setToast("Demo waiter request recorded"); }}>{waiterRequested ? "Waiter requested" : "Call waiter"}</Button>}
             <Button onClick={() => go("review")}>Review your visit</Button>
             <Button kind="quiet" onClick={menu}>
               Back to menu

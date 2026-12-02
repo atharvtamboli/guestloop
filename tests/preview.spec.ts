@@ -37,9 +37,10 @@ for (const width of [360, 390, 430]) {
       .click();
     await page.getByRole("button", { name: "Order (1)" }).click();
     await expect(page.getByText("Total · $19")).toBeVisible();
-    await page
-      .getByRole("button", { name: "Place order for table 02" })
-      .click();
+    await page.getByRole("button", { name: "Continue to payment" }).click();
+    await page.getByRole("button", { name: "Confirm order" }).click();
+    await page.getByRole("button", { name: "Call waiter" }).click();
+    await expect(page.getByRole("button", { name: "Waiter requested" })).toBeDisabled();
     await expect(page.getByRole("button", { name: "Dashboard" })).toHaveCount(
       0,
     );
@@ -124,4 +125,51 @@ test("checkout uses catalog prices and rejects unknown dishes", async ({
     },
   });
   expect(unknown.status()).toBe(409);
+});
+
+test("advance order requires an arrival time and supports sample UPI payment", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?table=02");
+  await page.getByRole("button", { name: "Maybe later" }).click();
+  await page.getByRole("button", { name: /Order ahead/ }).click();
+  await page.getByRole("button", { name: "Add Charred lemon chicken" }).click();
+  await page.getByRole("button", { name: "Order (1)" }).click();
+  await page.getByRole("button", { name: /Continue to payment/ }).click();
+  await expect(page.getByRole("alert")).toHaveText("Choose your arrival date and time.");
+  await page.getByLabel(/Arrival date & time/).fill("2099-12-02T19:00");
+  await page.getByRole("button", { name: /Continue to payment/ }).click();
+  await page.getByRole("button", { name: /UPI \/ QR/ }).click();
+  await expect(page.getByRole("img", { name: /Sample QR code/ })).toBeVisible();
+  await page.getByRole("button", { name: "Simulate payment & confirm" }).click();
+  await expect(page.getByText("Demo payment confirmed")).toBeVisible();
+  await expect(page.getByText(/Scheduled for/)).toBeVisible();
+});
+
+test("delivery checks a sample address and supports sample card payment", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?table=02");
+  await page.getByRole("button", { name: "Maybe later" }).click();
+  await page.getByRole("button", { name: /Delivery To your doorstep/ }).click();
+  await page.getByRole("button", { name: "Add Charred lemon chicken" }).click();
+  await page.getByRole("button", { name: "Order (1)" }).click();
+  await page.getByRole("button", { name: /Continue to payment/ }).click();
+  await expect(page.getByRole("alert")).toHaveText("Enter a sample delivery address.");
+  await page.getByLabel("Delivery address").fill("12 Sample Street");
+  await page.getByRole("button", { name: /Continue to payment/ }).click();
+  await page.getByRole("button", { name: /Credit or debit card/ }).click();
+  await expect(page.getByText("DEMO CARD")).toBeVisible();
+  await page.getByRole("button", { name: "Simulate payment & confirm" }).click();
+  await expect(page.getByText("Delivery to 12 Sample Street")).toBeVisible();
+});
+
+test("takeout offers pay at pickup", async ({ page }) => {
+  await page.goto("/?table=02");
+  await page.getByRole("button", { name: "Maybe later" }).click();
+  await page.getByRole("button", { name: /Takeout/ }).click();
+  await page.getByRole("button", { name: "Add Charred lemon chicken" }).click();
+  await page.getByRole("button", { name: "Order (1)" }).click();
+  await page.getByRole("button", { name: /Continue to payment/ }).click();
+  await expect(page.getByRole("button", { name: /Pay at pickup/ })).toBeVisible();
+  await page.getByRole("button", { name: "Confirm order" }).click();
+  await expect(page.getByText("Your pickup order is recorded.")).toBeVisible();
 });
