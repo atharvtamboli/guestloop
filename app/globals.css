@@ -542,3 +542,5 @@ textarea {
 .guest-reminder svg {
   flex: none;
 }
+
+.demo-notice { font-size: 12px; color: #365b45; margin: -10px 0 16px; line-height: 1.4; }
