@@ -378,7 +378,7 @@ export default function Grove() {
                 Yes, please <ArrowRight size={18} />
               </Button>
               <Button kind="quiet" onClick={menu}>
-                Skip, show the menu
+                {staticDemo ? "Skip, show the menu" : "Maybe later"}
               </Button>
             </div>
           </section>
